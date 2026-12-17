@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sərbəst iş 15-6 · Dördbəndli mexanizm · Məmmədov Məhəmməd</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2733;--mut:#6b7785;--line:#dde2e8;--link:#2b6c8f;--crank:#9b3b3b;--acc:#2b6c8f;--e:#3a7d44;--grid:#eef1f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 22px 10px;max-width:1280px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px}
+main{max-width:1280px;margin:auto;padding:0 22px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 340px}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer;font:inherit;font-size:14px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.on{background:#e3eef5;border-color:var(--acc)}
+.pos{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.pos button{padding:5px 9px;min-width:34px}
+label{font-size:13px;color:var(--ink);display:inline-flex;gap:5px;align-items:center}
+input[type=range]{width:160px}
+.checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+tr.cur td{background:#e3eef5}
+.wide{grid-column:1/-1;overflow-x:auto}
+.kv td:last-child{font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--mut);line-height:1.5}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.plans{grid-template-columns:1fr}}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sərbəst iş 15-6 — Dördbəndli mexanizmin kinematik analizi</h1>
+  <div class="sub">Tələbə: <b>Məmmədov Məhəmməd</b> · Qrup: <b>M546a2</b> · Tapşırıq 15, Variant 6 · AzTU</div>
+</header>
+
+<main>
+  <section class="card">
+    <svg id="mech" viewBox="0 0 900 560"></svg>
+    <div class="controls">
+      <button id="play" class="pri">▶ Başlat</button>
+      <label>Sürət <input id="speed" type="range" min="0.05" max="1" step="0.05" value="0.25"></label>
+      <label>φ₁ <input id="phi" type="range" min="0" max="360" step="0.5" value="0"> <span id="phiv">0°</span></label>
+      <button id="dir">ω₁: saat əqrəbinin əksinə</button>
+    </div>
+    <div class="pos" id="posbtns"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="cGhost" checked> 12 vəziyyət</label>
+      <label><input type="checkbox" id="cArcs" checked> Pərgar qövsləri</label>
+      <label><input type="checkbox" id="cTraj" checked> E trayektoriyası</label>
+      <label><input type="checkbox" id="cDims" checked> Ölçülər</label>
+      <label><input type="checkbox" id="cGrid" checked> Tor</label>
+      <label><input type="checkbox" id="cVec"> Sürət vektorları</label>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Verilənlər</h2>
+    <table class="kv" id="given"></table>
+    <h2 style="margin-top:16px">Cari vəziyyət</h2>
+    <table class="kv" id="cur"></table>
+  </aside>
+
+  <section class="card wide">
+    <div class="plans">
+      <div><h2>Sürətlər planı (cari vəziyyət)</h2><svg id="vplan" viewBox="0 0 420 320"></svg><div class="note" id="vnote"></div></div>
+      <div><h2>Təcillər planı (cari vəziyyət)</h2><svg id="aplan" viewBox="0 0 420 320"></svg><div class="note" id="anote"></div></div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>Cədvəl 1. Sürətlər (m/s, rad/s)</h2>
+    <table id="tv"></table>
+  </section>
+  <section class="card wide">
+    <h2>Cədvəl 2. Təcillər (m/s², rad/s²)</h2>
+    <table id="ta"></table>
+    <p class="note">
+      0-cı vəziyyət — kulisin (3) sol ifrat vəziyyəti: AB və BC bir xətt üzrə (uzanmış), |AC| = l<sub>AB</sub> + l<sub>BC</sub>.
+      Vəziyyətlər φ₁ = φ₀ + i·30° ilə alınır. Sürətlər: v<sub>C</sub> = v<sub>B</sub> + v<sub>CB</sub>, v<sub>CB</sub> ⊥ BC, v<sub>C</sub> ⊥ CD.
+      Təcillər: a<sub>C</sub> = a<sub>B</sub> + aⁿ<sub>CB</sub> + aᵗ<sub>CB</sub> = aⁿ<sub>CD</sub> + aᵗ<sub>CD</sub>.
+      E nöqtəsi BC-nin davamındadır: BE = 1,6·BC, ona görə be = 1,6·bc (oxşarlıq teoremi). ω₁ = const ⇒ ε₁ = 0.
+    </p>
+  </section>
+</main>
+<footer>Məmmədov Məhəmməd · M546a2 · Maşın və mexanizmlər nəzəriyyəsi</footer>
+
+<script>
+const P={lAB:0.05,lBC:0.23,lCD:0.30,k:1.6,x:0.26,y:0.15,w1:12.5,m2:8,m3:8,J1:0.09,J2:0.30,J3:0.37,Jn:0.06,F:1.7,delta:0.01};
+P.lBE=P.k*P.lBC;
+const D=[0,0], A=[P.x,-P.y];
+const deg=Math.PI/180, H=Math.hypot;
+let dirSign=1; // +1 = saat əqrəbinin əksinə
+
+// 0-cı vəziyyət: AB və BC uzanmış (|AC| = lAB+lBC)
+const PHI0=(()=>{const L=P.lAB+P.lBC,d=H(...A),a=(L*L-P.lCD**2+d*d)/(2*d),h=Math.sqrt(L*L-a*a),ux=-A[0]/d,uy=-A[1]/d;
+  const C=[A[0]+a*ux+h*uy,A[1]+a*uy-h*ux];return Math.atan2(C[1]-A[1],C[0]-A[0]);})();
+
+function solve(phi){
+  const w1=P.w1*dirSign;
+  const B=[A[0]+P.lAB*Math.cos(phi),A[1]+P.lAB*Math.sin(phi)];
+  const dx=D[0]-B[0],dy=D[1]-B[1],d=H(dx,dy);
+  const a=(P.lBC**2-P.lCD**2+d*d)/(2*d),h=Math.sqrt(Math.max(0,P.lBC**2-a*a));
+  const C=[B[0]+a*dx/d+h*dy/d,B[1]+a*dy/d-h*dx/d];
+  const rAB=[B[0]-A[0],B[1]-A[1]],rBC=[C[0]-B[0],C[1]-B[1]],rDC=[C[0]-D[0],C[1]-D[1]];
+  const E=[B[0]+P.k*rBC[0],B[1]+P.k*rBC[1]];
+  const vB=[-w1*rAB[1],w1*rAB[0]];
+  const a11=-rBC[1],a12=rDC[1],a21=rBC[0],a22=-rDC[0],det=a11*a22-a12*a21;
+  const w2=(-vB[0]*a22+vB[1]*a12)/det, w3=(a11*(-vB[1])-a21*(-vB[0]))/det;
+  const aB=[-(w1*w1)*rAB[0],-(w1*w1)*rAB[1]];
+  const rx=-w3*w3*rDC[0]-aB[0]+w2*w2*rBC[0], ry=-w3*w3*rDC[1]-aB[1]+w2*w2*rBC[1];
+  const e2=(rx*a22-a12*ry)/det, e3=(a11*ry-a21*rx)/det;
+  const vC=[-w3*rDC[1],w3*rDC[0]];
+  const vCB=[-w2*rBC[1],w2*rBC[0]];
+  const vE=[vB[0]+P.k*vCB[0],vB[1]+P.k*vCB[1]];
+  const anCB=[-w2*w2*rBC[0],-w2*w2*rBC[1]], atCB=[-e2*rBC[1],e2*rBC[0]];
+  const anCD=[-w3*w3*rDC[0],-w3*w3*rDC[1]], atCD=[-e3*rDC[1],e3*rDC[0]];
+  const aC=[anCD[0]+atCD[0],anCD[1]+atCD[1]];
+  const aE=[aB[0]+P.k*(anCB[0]+atCB[0]),aB[1]+P.k*(anCB[1]+atCB[1])];
+  return {phi,B,C,E,vB,vC,vCB,vE,aB,aC,aE,anCB,atCB,anCD,atCD,w2,w3,e2,e3};
+}
+const posPhi=i=>PHI0+dirSign*i*30*deg;
+const norm=a=>((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+
+// ---- çəkmə köməkçiləri
+const NS="http://www.w3.org/2000/svg";
+function el(t,at,parent){const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e;}
+const f=(v,n=3)=>v.toFixed(n).replace('.',',');
+
+// mexanizm koordinat sistemi
+// bütün dövr üçün sərhədləri tapıb kətana sığdırırıq
+const {S,OX,OY}=(()=>{let xs=[D[0],A[0]-P.lAB,A[0]+P.lAB],ys=[D[1],A[1]-P.lAB,A[1]+P.lAB];
+  for(let i=0;i<360;i+=2){const s=solve(i*deg);xs.push(s.C[0],s.E[0]);ys.push(s.C[1],s.E[1]);}
+  const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+  const padL=60,padR=150,padT=40,padB=130,W=900,Hh=560;
+  const S=Math.min((W-padL-padR)/(mxx-mnx),(Hh-padT-padB)/(mxy-mny));
+  return {S,OX:padL-mnx*S+((W-padL-padR)-(mxx-mnx)*S)/2,OY:padT+mxy*S};})();
+const tx=p=>[OX+p[0]*S, OY-p[1]*S];
+const mech=document.getElementById('mech');
+
+// E trayektoriyası (bir dəfə)
+let trajPts=[]; function buildTraj(){trajPts=[];for(let i=0;i<=360;i++){trajPts.push(tx(solve(i*deg).E));}}
+buildTraj();
+
+const opts={ghost:1,arcs:1,traj:1,dims:1,grid:1,vec:0};
+let phi=PHI0, playing=false, last=null, curIdx=0;
+
+function drawMech(){
+  mech.innerHTML='';
+  const W=900,Hh=560;
+  if(opts.grid){const g=el('g',{stroke:'#eef1f4','stroke-width':1},mech);
+    for(let x=OX%50;x<W;x+=50)el('line',{x1:x,y1:0,x2:x,y2:Hh},g);
+    for(let y=OY%50;y<Hh;y+=50)el('line',{x1:0,y1:y,x2:W,y2:y},g);}
+  const [ax,ay]=tx(A),[dx,dy]=tx(D);
+  // crank dairəsi
+  el('circle',{cx:ax,cy:ay,r:P.lAB*S,fill:'none',stroke:'#9aa5b1','stroke-dasharray':'5 4'},mech);
+  // C qövsü
+  if(opts.arcs){
+    let mn=1e9,mx=-1e9;for(let i=0;i<360;i++){const c=solve(i*deg).C,t=Math.atan2(c[1],c[0]);mn=Math.min(mn,t);mx=Math.max(mx,t);}
+    const p1=tx([P.lCD*Math.cos(mn),P.lCD*Math.sin(mn)]),p2=tx([P.lCD*Math.cos(mx),P.lCD*Math.sin(mx)]);
+    el('path',{d:`M${p1[0]},${p1[1]} A${P.lCD*S},${P.lCD*S} 0 0 0 ${p2[0]},${p2[1]}`,fill:'none',stroke:'#7b8794','stroke-width':1.5},mech);
+  }
+  if(opts.ghost){const g=el('g',{stroke:'#b8c1cb','stroke-width':1,fill:'none'},mech);
+    for(let i=0;i<12;i++){const s=solve(posPhi(i));const B=tx(s.B),C=tx(s.C),E=tx(s.E);
+      el('polyline',{points:`${ax},${ay} ${B} ${E}`},g);el('line',{x1:dx,y1:dy,x2:C[0],y2:C[1]},g);
+      const t=el('text',{x:E[0]+5,y:E[1]-5,'font-size':11,fill:'#8a96a3',stroke:'none'},g);t.textContent='E'+i;
+      const tb=el('text',{x:B[0]+4,y:B[1]+12,'font-size':10,fill:'#a3adb8',stroke:'none'},g);tb.textContent='B'+i;}}
+  if(opts.traj){el('polyline',{points:trajPts.join(' '),fill:'none',stroke:'#3a7d44','stroke-width':1.8},mech);}
+  if(opts.dims){const g=el('g',{stroke:'#55606c','stroke-width':1,fill:'#55606c','font-size':14},mech);
+    const yb=ay+90; el('line',{x1:dx,y1:dy,x2:dx,y2:yb+8},g);el('line',{x1:ax,y1:ay,x2:ax,y2:yb+8},g);
+    el('line',{x1:dx,y1:yb,x2:ax,y2:yb},g);const t1=el('text',{x:(dx+ax)/2-38,y:yb+20,stroke:'none'},g);t1.textContent='x = 0,26 m';
+    const xr=ax+110; el('line',{x1:dx,y1:dy,x2:xr+8,y2:dy,'stroke-dasharray':'3 3'},g);el('line',{x1:ax,y1:ay,x2:xr+8,y2:ay,'stroke-dasharray':'3 3'},g);
+    el('line',{x1:xr,y1:dy,x2:xr,y2:ay},g);const t2=el('text',{x:xr+8,y:(dy+ay)/2+5,stroke:'none'},g);t2.textContent='y = 0,15 m';}
+  const s=solve(phi);const B=tx(s.B),C=tx(s.C),E=tx(s.E);
+  // dayaqlar
+  for(const [px,py] of [[ax,ay],[dx,dy]]){el('path',{d:`M${px},${py} l-12,18 h24 z`,fill:'none',stroke:'#55606c','stroke-width':1.5},mech);
+    for(let k=-12;k<=12;k+=6)el('line',{x1:px+k,y1:py+18,x2:px+k-6,y2:py+25,stroke:'#55606c'},mech);}
+  el('line',{x1:dx,y1:dy,x2:C[0],y2:C[1],stroke:'#2b6c8f','stroke-width':6,'stroke-linecap':'round'},mech);
+  el('line',{x1:B[0],y1:B[1],x2:E[0],y2:E[1],stroke:'#2b6c8f','stroke-width':6,'stroke-linecap':'round'},mech);
+  el('line',{x1:ax,y1:ay,x2:B[0],y2:B[1],stroke:'#9b3b3b','stroke-width':7,'stroke-linecap':'round'},mech);
+  if(opts.vec){const sc=60;const arrow=(p,v,c)=>{const q=[p[0]+v[0]*sc,p[1]-v[1]*sc];el('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:c,'stroke-width':2.5,'marker-end':'url(#ah'+c.slice(1)+')'},mech);};
+    defsArrows(mech,['#9b3b3b','#2b6c8f','#3a7d44']);arrow(B,s.vB,'#9b3b3b');arrow(C,s.vC,'#2b6c8f');arrow(E,s.vE,'#3a7d44');}
+  const lbl=(p,t,ox,oy)=>{const e=el('text',{x:p[0]+ox,y:p[1]+oy,'font-size':18,fill:'#1d2733'},mech);e.textContent=t;};
+  for(const [p,t,ox,oy] of [[[ax,ay],'A',12,-8],[[dx,dy],'D',-24,-6],[B,'B',10,18],[C,'C',10,-10],[E,'E',10,-10]]){
+    el('circle',{cx:p[0],cy:p[1],r:6,fill:'#fff',stroke:'#1d2733','stroke-width':2},mech);lbl(p,t,ox,oy);}
+  // bənd nömrələri
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  for(const [p,t] of [[mid([ax,ay],B),'1'],[mid(B,C),'2'],[mid([dx,dy],C),'3']]){const e=el('text',{x:p[0]+8,y:p[1]-8,'font-size':13,fill:'#6b7785'},mech);e.textContent=t;}
+}
+function defsArrows(svg,cols){const d=el('defs',{},svg);for(const c of cols){const m=el('marker',{id:'ah'+c.slice(1),viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},d);el('path',{d:'M0,0 L10,5 L0,10 z',fill:c},m);}}
+
+// ---- planlar
+function drawPlan(svg,origin,pts,segs,labels){
+  svg.innerHTML='';defsArrows(svg,['#9b3b3b','#2b6c8f','#3a7d44','#1d2733','#8a6d1f']);
+  const all=Object.values(pts).concat([[0,0]]);let mnx=Math.min(...all.map(p=>p[0])),mxx=Math.max(...all.map(p=>p[0])),mny=Math.min(...all.map(p=>p[1])),mxy=Math.max(...all.map(p=>p[1]));
+  const span=Math.max(mxx-mnx,mxy-mny,1e-6),sc=260/span,cx=210-((mnx+mxx)/2)*sc,cy=160+((mny+mxy)/2)*sc;
+  const T=p=>[cx+p[0]*sc,cy-p[1]*sc];
+  for(const [a,b,c,dash] of segs){const p=T(a==='o'?[0,0]:pts[a]),q=T(pts[b]);
+    if(H(q[0]-p[0],q[1]-p[1])<1)continue;
+    el('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:c,'stroke-width':2,'stroke-dasharray':dash||'','marker-end':'url(#ah'+c.slice(1)+')'},svg);}
+  const o=T([0,0]);el('circle',{cx:o[0],cy:o[1],r:3.5,fill:'#1d2733'},svg);const ot=el('text',{x:o[0]-14,y:o[1]-6,'font-size':15},svg);ot.textContent=origin;
+  for(const k in labels){const p=T(pts[k]);el('circle',{cx:p[0],cy:p[1],r:3,fill:'#1d2733'},svg);const t=el('text',{x:p[0]+6,y:p[1]-6,'font-size':14},svg);t.textContent=labels[k];}
+}
+function drawPlans(s){
+  const b=s.vB,c=s.vC,e=s.vE;
+  drawPlan(document.getElementById('vplan'),'p',{b,c,e},
+    [['o','b','#9b3b3b'],['o','c','#2b6c8f'],['o','e','#3a7d44'],['b','c','#1d2733']],{b:'b',c:'c',e:'e'});
+  const ab=s.aB,n2=[ab[0]+s.anCB[0],ab[1]+s.anCB[1]],ac=s.aC,n3=s.anCD,ae=s.aE;
+  drawPlan(document.getElementById('aplan'),'π',{b:ab,n2,c:ac,n3,e:ae},
+    [['o','b','#9b3b3b'],['b','n2','#8a6d1f','4 3'],['n2','c','#1d2733'],['o','n3','#8a6d1f','4 3'],['n3','c','#1d2733'],['o','c','#2b6c8f'],['o','e','#3a7d44']],
+    {b:'b',n2:'n₂',n3:'n₃',c:'c',e:'e'});
+  document.getElementById('vnote').innerHTML=`pb = v<sub>B</sub> = ${f(H(...b))} m/s (⊥AB), pc = v<sub>C</sub> = ${f(H(...c))} m/s (⊥CD), bc = v<sub>CB</sub> = ${f(H(...s.vCB))} m/s (⊥BC), pe = v<sub>E</sub> = ${f(H(...e))} m/s`;
+  document.getElementById('anote').innerHTML=`πb = a<sub>B</sub> = ${f(H(...ab),2)}, bn₂ = aⁿ<sub>CB</sub> = ${f(H(...s.anCB),2)}, n₂c = aᵗ<sub>CB</sub> = ${f(H(...s.atCB),2)}, πn₃ = aⁿ<sub>CD</sub> = ${f(H(...s.anCD),2)}, n₃c = aᵗ<sub>CD</sub> = ${f(H(...s.atCD),2)}, πc = a<sub>C</sub> = ${f(H(...ac),2)}, πe = a<sub>E</sub> = ${f(H(...ae),2)} m/s²`;
+}
+
+// ---- cədvəllər
+function rowsHTML(head,rows){return '<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.join('');}
+function buildTables(){
+  const rv=[],ra=[];
+  for(let i=0;i<12;i++){const ph=posPhi(i),s=solve(ph),d=f(norm(ph)/deg,1);
+    rv.push(`<tr data-i="${i}"><td>${i}</td><td>${d}</td><td>${f(H(...s.vB))}</td><td>${f(H(...s.vC))}</td><td>${f(H(...s.vE))}</td><td>${f(H(...s.vCB))}</td><td>${f(Math.abs(s.w2))}</td><td>${f(Math.abs(s.w3))}</td></tr>`);
+    ra.push(`<tr data-i="${i}"><td>${i}</td><td>${f(H(...s.aB),2)}</td><td>${f(H(...s.anCB),2)}</td><td>${f(H(...s.atCB),2)}</td><td>${f(H(...s.anCD),2)}</td><td>${f(H(...s.atCD),2)}</td><td>${f(H(...s.aC),2)}</td><td>${f(H(...s.aE),2)}</td><td>${f(Math.abs(s.e2),1)}</td><td>${f(Math.abs(s.e3),1)}</td></tr>`);}
+  document.getElementById('tv').innerHTML=rowsHTML(['Vəz.','φ₁, °','v<sub>B</sub>','v<sub>C</sub>','v<sub>E</sub>','v<sub>CB</sub>','ω₂','ω₃'],rv);
+  document.getElementById('ta').innerHTML=rowsHTML(['Vəz.','a<sub>B</sub>','aⁿ<sub>CB</sub>','aᵗ<sub>CB</sub>','aⁿ<sub>CD</sub>','aᵗ<sub>CD</sub>','a<sub>C</sub>','a<sub>E</sub>','ε₂','ε₃'],ra);
+  document.querySelectorAll('#tv tr[data-i],#ta tr[data-i]').forEach(r=>r.onclick=()=>goPos(+r.dataset.i));
+}
+document.getElementById('given').innerHTML=[
+ ['l<sub>AB</sub>','0,05 m'],['l<sub>BC</sub>','0,23 m'],['l<sub>CD</sub>','0,30 m'],['l<sub>BE</sub> = 1,6·l<sub>BC</sub>','0,368 m'],
+ ['x','0,26 m'],['y','0,15 m'],['ω₁','12,5 rad/s'],['m₂','8 kq'],['m₃','8 kq'],
+ ['J<sub>S1</sub>','0,09 kq·m²'],['J<sub>S2</sub>','0,30 kq·m²'],['J<sub>S3</sub>','0,37 kq·m²'],['J<sub>n</sub>','0,06 kq·m²'],['F<sub>m</sub>','1,7 kN'],['δ','0,01']
+].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+function updateCur(s){
+  const rel=norm(dirSign*(s.phi-PHI0))/deg;
+  document.getElementById('cur').innerHTML=[
+   ['φ₁ (mütləq)',f(norm(s.phi)/deg,1)+'°'],['φ₁ − φ₀',f(rel,1)+'°'],
+   ['v<sub>B</sub>',f(H(...s.vB))+' m/s'],['v<sub>C</sub>',f(H(...s.vC))+' m/s'],['v<sub>E</sub>',f(H(...s.vE))+' m/s'],['v<sub>CB</sub>',f(H(...s.vCB))+' m/s'],
+   ['ω₂',f(Math.abs(s.w2))+' rad/s'],['ω₃',f(Math.abs(s.w3))+' rad/s'],
+   ['a<sub>B</sub>',f(H(...s.aB),2)+' m/s²'],['a<sub>C</sub>',f(H(...s.aC),2)+' m/s²'],['a<sub>E</sub>',f(H(...s.aE),2)+' m/s²'],
+   ['ε₂',f(Math.abs(s.e2),2)+' rad/s²'],['ε₃',f(Math.abs(s.e3),2)+' rad/s²']
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const idx=Math.round(rel/30)%12, exact=Math.abs(rel-Math.round(rel/30)*30)<0.3;
+  document.querySelectorAll('tr[data-i]').forEach(r=>r.classList.toggle('cur',exact&&+r.dataset.i===idx));
+  document.querySelectorAll('#posbtns button').forEach((b,i)=>b.classList.toggle('on',exact&&i===idx));
+  document.getElementById('phi').value=rel.toFixed(1);document.getElementById('phiv').textContent=f(rel,1)+'°';
+}
+function render(){const s=solve(phi);drawMech();drawPlans(s);updateCur(s);}
+
+// ---- idarəetmə
+const pb=document.getElementById('posbtns');
+for(let i=0;i<12;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>goPos(i);pb.appendChild(b);}
+function goPos(i){stop();phi=posPhi(i);render();}
+function stop(){playing=false;document.getElementById('play').textContent='▶ Başlat';}
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'⏸ Dayandır':'▶ Başlat';last=null;if(playing)requestAnimationFrame(tick);};
+function tick(t){if(!playing)return;if(last!=null){const dt=(t-last)/1000;phi+=dirSign*P.w1*dt*(+document.getElementById('speed').value)*0.3;render();}last=t;requestAnimationFrame(tick);}
+document.getElementById('phi').oninput=e=>{stop();phi=PHI0+dirSign*(+e.target.value)*deg;render();};
+document.getElementById('dir').onclick=e=>{const rel=norm(dirSign*(phi-PHI0));dirSign*=-1;phi=PHI0+dirSign*rel;
+  e.target.textContent=dirSign>0?'ω₁: saat əqrəbinin əksinə':'ω₁: saat əqrəbi istiqamətində';buildTables();render();};
+for(const [id,k] of [['cGhost','ghost'],['cArcs','arcs'],['cTraj','traj'],['cDims','dims'],['cGrid','grid'],['cVec','vec']])
+  document.getElementById(id).onchange=e=>{opts[k]=e.target.checked?1:0;render();};
+
+buildTables();render();
+</script>
+</body>
+</html>
